@@ -1,4 +1,4 @@
-# Califnco Water Purifier App — Section 1 (Mobile App + Admin Panel)
+# Califnco Water Purifier App
 
 E-commerce water purifier platform built on **₹0 free tiers only** (no Cloud Functions, no Firebase Storage).
 
@@ -37,3 +37,55 @@ npx firebase-tools deploy --only firestore
 ```
 
 *(Make sure Email/Password sign-in is enabled in Firebase Console → Authentication → Sign-in method, and Firestore Database is created in production mode.)*
+
+## Phase 2: Upload Images & Seed Firestore
+
+Run these inside `admin/` after configuring `admin/.env`:
+
+```bash
+cd admin
+npm install
+npm run upload:images
+npm run seed:products -- --allow-missing-images
+npm run seed:admin
+npm run seed:demo
+```
+
+- Seeds **52 products** + **`dealerPricing`** docs into Firestore.
+- Creates **Admin** (`admin@califnco.com`), **Customer** (`customer.demo@califnco.com`), and pending **Dealer** (`dealer.demo@califnco.com`) accounts in Firebase Auth and Firestore.
+- *(Optional)* Check `admin/scripts/image-verification-list.md` to fill in any remaining product images, then re-run `npm run upload:images` and `npm run seed:products`.
+
+## Phase 3: Deploy Admin Panel (`admin/`) to Vercel
+
+1. Go to [vercel.com/new](https://vercel.com/new) and import this repository.
+2. Set **Root Directory** to `admin` and keep **Framework Preset** as **Next.js**.
+3. Copy all variables from `admin/.env` into Vercel **Environment Variables** — **skip** `SEED_ADMIN_*` and `SEED_DEMO_*`.
+   - Keep `FIREBASE_PRIVATE_KEY` on a single line with `\n` characters intact.
+4. Click **Deploy** and verify login at your live Vercel URL with `admin@califnco.com`.
+
+## Phase 4: Build & Test Mobile App (`mobile/`)
+
+1. Update the API base URL in `mobile/` to point to your live Vercel admin URL.
+2. Build the Android APK via EAS:
+
+```bash
+cd mobile
+npm install
+npx eas build --platform android --profile preview
+```
+
+3. Install the generated APK on your Android device and verify:
+   - Customer and Dealer login / registration
+   - Product catalog, search, filter, and detail screens
+   - Cart, checkout, Razorpay test payment, and order history
+   - Address selection via Leaflet + OpenStreetMap + Geoapify
+   - Service booking and push/email/SMS notifications
+
+## Phase 5: Demo & Verification
+
+- **Admin Panel:** Verify live orders (`onSnapshot`), status updates, dealer approval, and service desk requests.
+- **Mobile App:** Record a 3-minute walkthrough covering customer shopping/checkout, dealer bulk pricing, and admin order management.
+
+## Notes
+
+- **Never commit secrets:** `admin/.env` and service account keys are ignored by `.gitignore`.
