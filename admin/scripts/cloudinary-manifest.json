@@ -471,5 +471,104 @@
     "sourceType": "wikimedia",
     "sourceDetail": "File:Solenoide 2.jpg",
     "license": "Public domain"
+  },
+  "califnco-disp-floor-hcn": {
+    "id": "califnco-disp-floor-hcn",
+    "sku": "CAL-DSP-001",
+    "name": "Califnco FrostFlow Floor Hot/Cold/Normal Dispenser",
+    "category": "dispensers",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214761/califnco/products/cal-dsp-001.jpg",
+    "publicId": "califnco/products/cal-dsp-001",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Bottom load water dispenser.jpg",
+    "license": "CC BY-SA 4.0"
+  },
+  "califnco-flt-copper-cart": {
+    "id": "califnco-flt-copper-cart",
+    "sku": "CAL-FLT-009",
+    "name": "Califnco Active Copper Mineral Cartridge (Inline)",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214768/califnco/products/cal-flt-009.jpg",
+    "publicId": "califnco/products/cal-flt-009",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Die Gartenlaube (1857) b 593 2.jpg",
+    "license": "Public domain"
+  },
+  "califnco-flt-service-kit-4": {
+    "id": "califnco-flt-service-kit-4",
+    "sku": "CAL-FLT-012",
+    "name": "Califnco Annual 4-in-1 RO Service Filter Kit",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214770/califnco/products/cal-flt-012.jpg",
+    "publicId": "califnco/products/cal-flt-012",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Black Berkey Filter Washer and Wingnut placement.jpg",
+    "license": "CC BY-SA 4.0"
+  },
+  "califnco-smart-iot-ro": {
+    "id": "califnco-smart-iot-ro",
+    "sku": "CAL-PUR-011",
+    "name": "Califnco SmartPure WiFi TDS Monitor RO",
+    "category": "purifiers",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214815/califnco/products/cal-pur-011.jpg",
+    "publicId": "califnco/products/cal-pur-011",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Osmose inversée10.jpg",
+    "license": "Public domain"
+  },
+  "califnco-flt-pre-carbon": {
+    "id": "califnco-flt-pre-carbon",
+    "sku": "CAL-FLT-003",
+    "name": "Califnco Inline Pre-Carbon Block Filter (Coconut Shell)",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214821/califnco/products/cal-flt-003.jpg",
+    "publicId": "califnco/products/cal-flt-003",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Carbon filter + axial fan + muffler PNr°0064.jpg",
+    "license": "CC BY-SA 3.0 at"
+  },
+  "califnco-flt-uf-membrane": {
+    "id": "califnco-flt-uf-membrane",
+    "sku": "CAL-FLT-007",
+    "name": "Califnco Hollow-Fibre 0.01 Micron UF Membrane",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214823/califnco/products/cal-flt-007.jpg",
+    "publicId": "califnco/products/cal-flt-007",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Carafe filtrante.JPG",
+    "license": "CC BY-SA 3.0"
+  },
+  "califnco-flt-alkaline-cart": {
+    "id": "califnco-flt-alkaline-cart",
+    "sku": "CAL-FLT-010",
+    "name": "Califnco Bio-Alkaline pH Booster Cartridge (8.5+)",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214825/califnco/products/cal-flt-010.jpg",
+    "publicId": "califnco/products/cal-flt-010",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Die Gartenlaube (1857) b 593 3.jpg",
+    "license": "Public domain"
+  },
+  "califnco-flt-jumbo-housing": {
+    "id": "califnco-flt-jumbo-housing",
+    "sku": "CAL-FLT-011",
+    "name": "Califnco 20\" Jumbo Whole-House Pre-Filter Housing",
+    "category": "filters",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214826/califnco/products/cal-flt-011.jpg",
+    "publicId": "califnco/products/cal-flt-011",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Bobble Water Filter.JPG",
+    "license": "CC BY-SA 3.0"
+  },
+  "califnco-spr-fr-450": {
+    "id": "califnco-spr-fr-450",
+    "sku": "CAL-SPR-010",
+    "name": "Califnco FR-450 Flow Restrictor with Inline NRV",
+    "category": "spares",
+    "cloudinaryUrl": "https://res.cloudinary.com/dhyinkqtq/image/upload/v1798214830/califnco/products/cal-spr-010.jpg",
+    "publicId": "califnco/products/cal-spr-010",
+    "sourceType": "wikimedia",
+    "sourceDetail": "File:Konvektionsbremse Powerflow 1\".jpg",
+    "license": "CC BY-SA 3.0"
   }
 }

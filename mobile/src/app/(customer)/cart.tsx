@@ -7,6 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProducts } from "@/hooks/useProducts";
 import { formatINR } from "@/lib/format";
+import { computeDeliveryFee, getEffectiveUnitPrice, toSafeNumber } from "@/lib/pricing";
 
 export default function CustomerCartScreen() {
   const router = useRouter();
@@ -17,15 +18,16 @@ export default function CustomerCartScreen() {
   const enriched = items
     .map((ci) => ({
       ...ci,
+      quantity: Math.max(1, Math.floor(toSafeNumber(ci.quantity, 1))),
       product: products.find((p) => p.id === ci.productId),
     }))
     .filter((i): i is typeof i & { product: NonNullable<typeof i.product> } => Boolean(i.product));
 
   const subtotal = enriched.reduce(
-    (sum, i) => sum + i.product.retailPrice * i.quantity,
+    (sum, i) => sum + getEffectiveUnitPrice(i.product, i.quantity, false) * i.quantity,
     0
   );
-  const deliveryFee = subtotal >= 999 || subtotal === 0 ? 0 : 99;
+  const deliveryFee = computeDeliveryFee(subtotal, false);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={["top"]}>

@@ -39,6 +39,8 @@ export default function RegisterDealerScreen() {
 
     setBusy(true);
     try {
+      const cleanGst = gstNumber.trim();
+      const cleanVolume = volume.trim();
       await registerDealer({
         name,
         email,
@@ -46,10 +48,10 @@ export default function RegisterDealerScreen() {
         password,
         dealerProfile: {
           businessName: businessName.trim(),
-          gstNumber: gstNumber.trim() || undefined,
           businessAddress: businessAddress.trim(),
           city: city.trim(),
-          expectedMonthlyVolume: volume.trim() || undefined,
+          ...(cleanGst ? { gstNumber: cleanGst } : {}),
+          ...(cleanVolume ? { expectedMonthlyVolume: cleanVolume } : {}),
         },
       });
       router.replace("/(dealer)/pending");

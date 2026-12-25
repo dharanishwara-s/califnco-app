@@ -28,6 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    "expo-asset",
     "@react-native-firebase/app",
     "@react-native-firebase/auth",
     "@react-native-firebase/messaging",
@@ -51,7 +52,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
   },
   extra: {
-    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL || "http://10.0.2.2:3000",
+    apiBaseUrl:
+      process.env.EXPO_PUBLIC_API_BASE_URL ||
+      "https://califnco-app-inky.vercel.app",
     geoapifyKey: process.env.EXPO_PUBLIC_GEOAPIFY_KEY || "",
+    eas: {
+      projectId: "c9851d8e-692d-415f-986b-3c84e5e451fc",
+    },
   },
 });

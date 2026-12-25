@@ -16,7 +16,13 @@ export default function IndexGate() {
       router.replace("/(auth)/login");
       return;
     }
-    if (!profile) return;
+    if (!profile) {
+      console.warn(
+        "[index] Signed-in user has no loaded Firestore profile; routing to login"
+      );
+      router.replace("/(auth)/login");
+      return;
+    }
 
     if (profile.role === "dealer") {
       if (profile.dealerStatus === "approved") {

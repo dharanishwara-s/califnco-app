@@ -576,16 +576,37 @@ async function main(): Promise<void> {
     }
 
     try {
-      const result = await cloudinary.uploader.upload(targetInput, {
+      let result: { secure_url: string; public_id: string };
+      const uploadOptions = {
         folder: FOLDER,
         public_id: prod.sku.toLowerCase(),
         overwrite: true,
-        resource_type: "image",
+        resource_type: "image" as const,
         transformation: [
           { width: 900, height: 900, crop: "limit" },
           { quality: "auto", fetch_format: "auto" },
         ],
-      });
+      };
+
+      if (targetInput.startsWith("http://") || targetInput.startsWith("https://")) {
+        const imgRes = await fetch(targetInput, {
+          headers: { "User-Agent": WIKIMEDIA_USER_AGENT },
+        });
+        if (!imgRes.ok) {
+          throw new Error(`HTTP ${imgRes.status} ${imgRes.statusText} downloading ${targetInput}`);
+        }
+        const buf = Buffer.from(await imgRes.arrayBuffer());
+        result = await new Promise((resolve, reject) => {
+          const stream = cloudinary.uploader.upload_stream(uploadOptions, (err, res) => {
+            if (err || !res) return reject(err || new Error("Empty Cloudinary response"));
+            resolve(res);
+          });
+          stream.end(buf);
+        });
+        await sleep(300);
+      } else {
+        result = await cloudinary.uploader.upload(targetInput, uploadOptions);
+      }
 
       manifest[prod.id] = {
         id: prod.id,

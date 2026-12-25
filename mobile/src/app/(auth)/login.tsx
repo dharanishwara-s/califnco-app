@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,13 +18,21 @@ import { useTheme } from "@/contexts/ThemeContext";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, firebaseUser, profile, loading } = useAuth();
   const { theme } = useTheme();
 
   const [mode, setMode] = useState<"customer" | "dealer">("customer");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Wait for Firebase and the Firestore profile before entering IndexGate.
+    // This avoids navigating to `/` while the dealer profile is still null.
+    if (!loading && firebaseUser && profile) {
+      router.replace("/");
+    }
+  }, [loading, firebaseUser, profile, router]);
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
@@ -34,7 +42,6 @@ export default function LoginScreen() {
     setBusy(true);
     try {
       await login(email, password);
-      router.replace("/");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Login failed.";
       Alert.alert("Sign in failed", msg.replace("auth/", ""));

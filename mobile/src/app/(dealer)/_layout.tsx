@@ -1,12 +1,21 @@
-import React from "react";
-import { Tabs } from "expo-router";
+import React, { useEffect } from "react";
+import { Tabs, useRouter } from "expo-router";
 import { Store, ShoppingCart, Package, User } from "lucide-react-native";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useCart } from "@/contexts/CartContext";
 
 export default function DealerTabsLayout() {
+  const router = useRouter();
+  const { firebaseUser, loading } = useAuth();
   const { theme } = useTheme();
   const { items } = useCart();
+
+  useEffect(() => {
+    if (!loading && !firebaseUser) {
+      router.replace("/(auth)/login");
+    }
+  }, [loading, firebaseUser, router]);
 
   return (
     <Tabs

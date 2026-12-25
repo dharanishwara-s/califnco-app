@@ -8,8 +8,30 @@ import { useTheme } from "@/contexts/ThemeContext";
 
 export default function DealerProfileScreen() {
   const router = useRouter();
-  const { profile, logout } = useAuth();
+  const { firebaseUser, profile, logout } = useAuth();
   const { theme, isDark, toggleTheme } = useTheme();
+
+  const businessTitle =
+    profile?.dealerProfile?.businessName ||
+    profile?.name ||
+    firebaseUser?.displayName ||
+    "Dealer Account";
+  const displayEmail = profile?.email || firebaseUser?.email || "";
+  const displayPhone = profile?.phone || "";
+  const addressParts = [
+    profile?.dealerProfile?.businessAddress,
+    profile?.dealerProfile?.city,
+  ].filter(Boolean);
+
+  const handleSignOut = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.log("[SIGNOUT] Dealer profile signOut error:", err);
+    } finally {
+      router.replace("/(auth)/login");
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={["top"]}>
@@ -23,18 +45,24 @@ export default function DealerProfileScreen() {
           ]}
         >
           <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text }}>
-            {profile?.dealerProfile?.businessName || profile?.name}
+            {businessTitle}
           </Text>
-          <Text style={{ fontSize: 13, color: theme.textMuted }}>{profile?.email}</Text>
-          <Text style={{ fontSize: 13, color: theme.textMuted }}>{profile?.phone}</Text>
-          {profile?.dealerProfile?.gstNumber && (
+          {Boolean(displayEmail) && (
+            <Text style={{ fontSize: 13, color: theme.textMuted }}>{displayEmail}</Text>
+          )}
+          {Boolean(displayPhone) && (
+            <Text style={{ fontSize: 13, color: theme.textMuted }}>{displayPhone}</Text>
+          )}
+          {Boolean(profile?.dealerProfile?.gstNumber) && (
             <Text style={{ fontSize: 12, color: theme.wholesale, fontWeight: "700" }}>
-              GST: {profile.dealerProfile.gstNumber}
+              GST: {profile?.dealerProfile?.gstNumber}
             </Text>
           )}
-          <Text style={{ fontSize: 12, color: theme.textMuted }}>
-            {profile?.dealerProfile?.businessAddress}, {profile?.dealerProfile?.city}
-          </Text>
+          {addressParts.length > 0 && (
+            <Text style={{ fontSize: 12, color: theme.textMuted }}>
+              {addressParts.join(", ")}
+            </Text>
+          )}
         </View>
 
         <View
@@ -59,10 +87,7 @@ export default function DealerProfileScreen() {
         </View>
 
         <Pressable
-          onPress={async () => {
-            await logout();
-            router.replace("/(auth)/login");
-          }}
+          onPress={handleSignOut}
           style={[
             styles.logoutBtn,
             { borderColor: theme.danger, backgroundColor: theme.dangerSoft },

@@ -83,6 +83,13 @@ service cloud.firestore {
       // Owner CANNOT change role, dealerStatus, approval metadata,
       // referralPoints, referredBy, referralCode, uid, email, or createdAt.
       allow update: if (
+        // Dedicated FCM token sync: owner can update ONLY fcmTokens + updatedAt.
+        isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['fcmTokens', 'updatedAt'])
+        && request.resource.data.fcmTokens is list
+        && request.resource.data.fcmTokens.size() <= 20
+      ) || (
         isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly([
@@ -94,8 +101,8 @@ service cloud.firestore {
               'darkModePreference',
               'updatedAt'
             ])
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.dealerStatus == resource.data.dealerStatus
+        && request.resource.data.get('role', null) == resource.data.get('role', null)
+        && request.resource.data.get('dealerStatus', null) == resource.data.get('dealerStatus', null)
       ) || (
         isAdmin()
         && resource.data.role == 'dealer'

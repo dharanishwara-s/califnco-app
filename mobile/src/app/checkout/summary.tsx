@@ -18,6 +18,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { apiRequest } from "@/lib/api";
 import { openRazorpayCheckout } from "@/lib/razorpay";
 import { formatINR } from "@/lib/format";
+import { computeDeliveryFee, getEffectiveUnitPrice, toSafeNumber } from "@/lib/pricing";
 
 interface CreateOrderResponse {
   orderId: string;
@@ -45,28 +46,23 @@ export default function CheckoutSummaryScreen() {
   const enriched = items
     .map((ci) => ({
       ...ci,
+      quantity: Math.max(1, Math.floor(toSafeNumber(ci.quantity, 1))),
       product: products.find((p) => p.id === ci.productId),
     }))
     .filter((i): i is typeof i & { product: NonNullable<typeof i.product> } => Boolean(i.product));
 
   const subtotal = enriched.reduce((sum, i) => {
-    const unit =
-      isApprovedDealer && i.product.wholesalePrice
-        ? i.product.wholesalePrice
-        : i.product.retailPrice;
+    const unit = getEffectiveUnitPrice(i.product, i.quantity, isApprovedDealer);
     return sum + unit * i.quantity;
   }, 0);
 
-  const maxPts = Math.min(profile?.referralPoints || 0, Math.floor(subtotal * 0.2));
-  const delivery = isApprovedDealer
-    ? subtotal >= 15000
-      ? 0
-      : 499
-    : subtotal >= 999
-      ? 0
-      : 99;
+  const maxPts = Math.min(
+    toSafeNumber(profile?.referralPoints, 0),
+    Math.floor(subtotal * 0.2)
+  );
+  const delivery = computeDeliveryFee(subtotal, isApprovedDealer);
   const estDiscount = !isApprovedDealer && usePoints ? maxPts : 0;
-  const estTotal = Math.max(1, subtotal - estDiscount + delivery);
+  const estTotal = subtotal > 0 ? Math.max(1, subtotal - estDiscount + delivery) : 0;
 
   const handlePay = async () => {
     if (!selectedAddress) {
@@ -81,6 +77,12 @@ export default function CheckoutSummaryScreen() {
 
     setPaying(true);
     try {
+      console.log("[RAZORPAY_DEBUG] Creating order...", {
+        itemCount: enriched.length,
+        redeemPoints: !isApprovedDealer && usePoints ? maxPts : 0,
+        hasAddress: Boolean(selectedAddress),
+      });
+
       // Step 1: Server computes authoritative total & creates Razorpay order
       const created = await apiRequest<CreateOrderResponse>(
         "/api/razorpay/create-order",
@@ -96,6 +98,13 @@ export default function CheckoutSummaryScreen() {
         }
       );
 
+      console.log("[RAZORPAY_DEBUG] Order created:", {
+        orderId: created?.orderId,
+        razorpayOrderId: created?.razorpayOrderId,
+        razorpayKeyPrefix: created?.razorpayKeyId?.slice(0, 12),
+        amountPaise: created?.amountPaise,
+      });
+
       // Step 2: Launch Razorpay Test Mode Checkout SDK
       const payment = await openRazorpayCheckout({
         keyId: created.razorpayKeyId,
@@ -105,6 +114,11 @@ export default function CheckoutSummaryScreen() {
         userName: profile?.name || "Customer",
         userEmail: profile?.email || "",
         userPhone: profile?.phone || "",
+      });
+
+      console.log("[RAZORPAY_DEBUG] Payment succeeded, verifying...", {
+        orderId: created.orderId,
+        paymentId: payment.razorpay_payment_id,
       });
 
       // Step 3: Server verifies HMAC signature, marks paid & triggers FCM/Email/SMS
@@ -126,6 +140,7 @@ export default function CheckoutSummaryScreen() {
         },
       });
     } catch (err) {
+      console.error("[RAZORPAY_DEBUG] Checkout error:", err);
       const msg =
         err && typeof err === "object" && "description" in err
           ? String((err as { description: string }).description)
@@ -174,10 +189,7 @@ export default function CheckoutSummaryScreen() {
           Items ({enriched.length})
         </Text>
         {enriched.map((i) => {
-          const unit =
-            isApprovedDealer && i.product.wholesalePrice
-              ? i.product.wholesalePrice
-              : i.product.retailPrice;
+          const unit = getEffectiveUnitPrice(i.product, i.quantity, isApprovedDealer);
           return (
             <View key={i.productId} style={styles.line}>
               <Text style={{ flex: 1, color: theme.text, fontSize: 13 }} numberOfLines={1}>

@@ -7,17 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProducts } from "@/hooks/useProducts";
 import { formatINR } from "@/lib/format";
-
-function effectiveDealerPrice(
-  product: { wholesalePrice?: number; retailPrice: number; bulkTiers?: { minQty: number; unitPrice: number }[] },
-  qty: number
-) {
-  let price = product.wholesalePrice ?? product.retailPrice;
-  for (const tier of product.bulkTiers || []) {
-    if (qty >= tier.minQty && tier.unitPrice < price) price = tier.unitPrice;
-  }
-  return price;
-}
+import { computeDeliveryFee, getEffectiveUnitPrice, toSafeNumber } from "@/lib/pricing";
 
 export default function DealerBulkCartScreen() {
   const router = useRouter();
@@ -28,15 +18,16 @@ export default function DealerBulkCartScreen() {
   const enriched = items
     .map((ci) => ({
       ...ci,
+      quantity: Math.max(1, Math.floor(toSafeNumber(ci.quantity, 1))),
       product: products.find((p) => p.id === ci.productId),
     }))
     .filter((i): i is typeof i & { product: NonNullable<typeof i.product> } => Boolean(i.product));
 
   const subtotal = enriched.reduce(
-    (sum, i) => sum + effectiveDealerPrice(i.product, i.quantity) * i.quantity,
+    (sum, i) => sum + getEffectiveUnitPrice(i.product, i.quantity, true) * i.quantity,
     0
   );
-  const deliveryFee = subtotal >= 15000 || subtotal === 0 ? 0 : 499;
+  const deliveryFee = computeDeliveryFee(subtotal, true);
   const hasMoqIssue = enriched.some(
     (i) => i.quantity < (i.product.minOrderQty || 1)
   );
@@ -61,7 +52,7 @@ export default function DealerBulkCartScreen() {
         <>
           <ScrollView contentContainerStyle={styles.list}>
             {enriched.map(({ product, quantity }) => {
-              const unit = effectiveDealerPrice(product, quantity);
+              const unit = getEffectiveUnitPrice(product, quantity, true);
               const moq = product.minOrderQty || 1;
               const belowMoq = quantity < moq;
               return (

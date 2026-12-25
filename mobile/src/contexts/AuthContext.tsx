@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import auth, { type FirebaseAuthTypes } from "@react-native-firebase/auth";
 import firestore from "@react-native-firebase/firestore";
 import { makeReferralCode } from "@/lib/format";
@@ -35,9 +36,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (Platform.OS === "web") {
+      setLoading(false);
+      return;
+    }
+
     let unsubProfile: (() => void) | null = null;
+    let active = true;
+    let syncedFcmUid: string | null = null;
+    let profileTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const clearTimers = () => {
+      clearTimeout(authTimeout);
+      if (profileTimeout) {
+        clearTimeout(profileTimeout);
+        profileTimeout = null;
+      }
+    };
+
+    const authTimeout = setTimeout(() => {
+      if (active) {
+        console.warn("[auth] onAuthStateChanged timeout (3500ms); unblocking UI");
+        setLoading(false);
+      }
+    }, 3500);
 
     const unsubAuth = auth().onAuthStateChanged((user) => {
+      clearTimers();
       if (unsubProfile) {
         unsubProfile();
         unsubProfile = null;
@@ -45,22 +70,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setFirebaseUser(user);
       if (!user) {
+        syncedFcmUid = null;
         setProfile(null);
         setLoading(false);
         return;
       }
 
-      registerAndSyncFcmToken(user.uid);
+      // A signed-in user still needs its Firestore profile before IndexGate
+      // can choose the customer/dealer destination.
+      setLoading(true);
+      profileTimeout = setTimeout(() => {
+        if (active) {
+          console.warn("[auth] Firestore profile snapshot timeout (4000ms); unblocking UI");
+          setLoading(false);
+        }
+      }, 4000);
 
       unsubProfile = firestore()
         .collection("users")
         .doc(user.uid)
         .onSnapshot(
           (snap) => {
+            if (profileTimeout) {
+              clearTimeout(profileTimeout);
+              profileTimeout = null;
+            }
+            if (snap.exists && syncedFcmUid !== user.uid) {
+              syncedFcmUid = user.uid;
+              Promise.resolve(registerAndSyncFcmToken(user.uid)).catch((err) => {
+                console.warn("FCM sync failed:", err);
+              });
+            }
             setProfile(snap.exists ? (snap.data() as UserProfile) : null);
             setLoading(false);
           },
-          () => {
+          (err) => {
+            if (profileTimeout) {
+              clearTimeout(profileTimeout);
+              profileTimeout = null;
+            }
+            console.warn("Profile snapshot error:", err);
             setProfile(null);
             setLoading(false);
           }
@@ -68,13 +117,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      active = false;
+      clearTimers();
       unsubAuth();
       if (unsubProfile) unsubProfile();
     };
   }, []);
 
   const login = async (email: string, password: string) => {
-    await auth().signInWithEmailAndPassword(email.trim(), password);
+    // Keep IndexGate waiting while Firebase emits the auth event and the
+    // user's Firestore profile is loaded.
+    setLoading(true);
+    try {
+      await auth().signInWithEmailAndPassword(email.trim(), password);
+    } catch (err) {
+      setLoading(false);
+      throw err;
+    }
   };
 
   const registerCustomer = async (params: {
@@ -126,6 +185,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
     await cred.user.updateProfile({ displayName: params.name.trim() });
 
+    const cleanDealerProfile: DealerProfile = {
+      businessName: params.dealerProfile.businessName.trim(),
+      businessAddress: params.dealerProfile.businessAddress.trim(),
+      city: params.dealerProfile.city.trim(),
+      ...(params.dealerProfile.gstNumber?.trim()
+        ? { gstNumber: params.dealerProfile.gstNumber.trim() }
+        : {}),
+      ...(params.dealerProfile.expectedMonthlyVolume?.trim()
+        ? { expectedMonthlyVolume: params.dealerProfile.expectedMonthlyVolume.trim() }
+        : {}),
+    };
+
     await firestore()
       .collection("users")
       .doc(cred.user.uid)
@@ -136,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         phone: params.phone.trim(),
         role: "dealer",
         dealerStatus: "pending",
-        dealerProfile: params.dealerProfile,
+        dealerProfile: cleanDealerProfile,
         dealerRejectionReason: null,
         dealerReviewedAt: null,
         dealerReviewedBy: null,
@@ -151,7 +222,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    await auth().signOut();
+    try {
+      await auth().signOut();
+    } catch (err) {
+      console.log("[SIGNOUT] auth().signOut() error:", err);
+    } finally {
+      setFirebaseUser(null);
+      setProfile(null);
+      setLoading(false);
+    }
   };
 
   return (
