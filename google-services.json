@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "998796663891",
+    "project_id": "califnco-app-ea210",
+    "storage_bucket": "califnco-app-ea210.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:998796663891:android:91338699e6c1f441cafaa6",
+        "android_client_info": {
+          "package_name": "com.dharanishwara.califnco"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiKwQZ6nU7HTF9OXe_ayMPTI_fWF1IUTw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

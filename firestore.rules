@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function userExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return userExists() && currentUser().role == 'admin';
+    }
+
+    function isApprovedDealer() {
+      return userExists()
+        && currentUser().role == 'dealer'
+        && currentUser().dealerStatus == 'approved';
+    }
+
+    function isValidEmailMatch(email) {
+      return request.auth.token.email is string
+        && email == request.auth.token.email;
+    }
+
+    // ---------- Users ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Self-signup strictly allows only 'customer' (dealerStatus: 'none')
+      // or 'dealer' (dealerStatus: 'pending'). Never 'admin' or 'approved'.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'name',
+          'phone',
+          'role',
+          'dealerStatus',
+          'dealerProfile',
+          'dealerRejectionReason',
+          'dealerReviewedAt',
+          'dealerReviewedBy',
+          'addresses',
+          'fcmTokens',
+          'referralCode',
+          'referredBy',
+          'referralPoints',
+          'darkModePreference',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && isValidEmailMatch(request.resource.data.email)
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.referralPoints == 0
+        && request.resource.data.referredBy == null
+        && request.resource.data.dealerRejectionReason == null
+        && request.resource.data.dealerReviewedAt == null
+        && request.resource.data.dealerReviewedBy == null
+        && (
+          (request.resource.data.role == 'customer'
+            && request.resource.data.dealerStatus == 'none'
+            && request.resource.data.dealerProfile == null)
+          || (request.resource.data.role == 'dealer'
+            && request.resource.data.dealerStatus == 'pending'
+            && request.resource.data.dealerProfile is map)
+        );
+
+      // Owner CANNOT change role, dealerStatus, approval metadata,
+      // referralPoints, referredBy, referralCode, uid, email, or createdAt.
+      allow update: if (
+        isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'name',
+              'phone',
+              'addresses',
+              'fcmTokens',
+              'dealerProfile',
+              'darkModePreference',
+              'updatedAt'
+            ])
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.dealerStatus == resource.data.dealerStatus
+      ) || (
+        isAdmin()
+        && resource.data.role == 'dealer'
+        && request.resource.data.dealerStatus in ['pending', 'approved', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'dealerStatus',
+              'dealerRejectionReason',
+              'dealerReviewedAt',
+              'dealerReviewedBy',
+              'updatedAt'
+            ])
+      );
+
+      // Prevent deleting and re-creating user docs to bypass role/referral rules.
+      allow delete: if false;
+    }
+
+    // ---------- Products (public catalog) ----------
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- Dealer Wholesale Pricing (approved dealers & admins only) ----------
+    match /dealerPricing/{productId} {
+      allow read: if isApprovedDealer() || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- Cart ----------
+    match /carts/{uid}/items/{productId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'productId', 'quantity', 'addedAt', 'updatedAt'
+        ])
+        && request.resource.data.productId == productId
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity > 0
+        && request.resource.data.quantity <= 500;
+      allow delete: if isOwner(uid);
+    }
+
+    // ---------- Orders (server-write only via Next.js API + firebase-admin) ----------
+    // Totals, prices, MOQ, stock, payment status, and Razorpay HMAC signatures
+    // are strictly verified on the server. No client can create/modify/delete orders.
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // ---------- Service Bookings ----------
+    match /serviceBookings/{bookingId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'bookingId',
+          'userId',
+          'userName',
+          'userEmail',
+          'userPhone',
+          'serviceType',
+          'productId',
+          'productName',
+          'issueDescription',
+          'preferredDate',
+          'preferredSlot',
+          'address',
+          'status',
+          'assignedTechnician',
+          'adminNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.bookingId == bookingId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'requested'
+        && request.resource.data.assignedTechnician == null
+        && request.resource.data.adminNotes == null
+        && request.resource.data.serviceType in [
+          'installation',
+          'repair',
+          'amc',
+          'filter_replacement',
+          'tds_check'
+        ]
+        && request.resource.data.preferredSlot in [
+          'morning',
+          'afternoon',
+          'evening'
+        ];
+
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && resource.data.status == 'requested'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt']));
+
+      allow delete: if false;
+    }
+
+    // ---------- Referrals (server-write only via firebase-admin) ----------
+    match /referrals/{referralId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (
+          resource.data.referrerUid == request.auth.uid
+          || resource.data.refereeUid == request.auth.uid
+        ));
+      allow create, update, delete: if false;
+    }
+
+    // ---------- Notifications (server-create, owner mark-read) ----------
+    match /notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['read', 'readAt'])
+        && request.resource.data.read is bool;
+
+      allow create, delete: if false;
+    }
+
+    // ---------- Default deny ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

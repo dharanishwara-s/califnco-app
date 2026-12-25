@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*serviceAccount*.json
+*service-account*.json
+firebase-adminsdk-*.json
+*-firebase-adminsdk-*.json
+
+# Keystores & native signing
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Next.js / Vercel
+admin/.next/
+admin/out/
+admin/.vercel/
+.vercel/
+
+# Expo / React Native
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/android/
+mobile/ios/
+*.tsbuildinfo
+
+# Logs & OS files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+*.log
+
+# Firebase CLI local cache
+.firebase/
+firestore-debug.log
+ui-debug.log
+
+# Note: Keep google-services.json ignored if pushing to a public repo
+# google-services.json
